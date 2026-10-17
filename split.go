@@ -2,6 +2,7 @@ package scs
 
 import (
 	"iter"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 )
@@ -156,44 +157,7 @@ func startsLowerWord(s string, i int) bool {
 // normalize lowercases a word token. It fast-paths pure ASCII (the common
 // case for identifiers) to avoid allocating when nothing changes.
 func normalize(w string) string {
-	ascii := true
-	hasUpper := false
-	for i := 0; i < len(w); i++ {
-		c := w[i]
-		if c >= utf8.RuneSelf {
-			ascii = false
-			break
-		}
-		if c >= 'A' && c <= 'Z' {
-			hasUpper = true
-		}
-	}
-
-	if ascii {
-		if !hasUpper {
-			return w
-		}
-		b := make([]byte, len(w))
-		for i := 0; i < len(w); i++ {
-			c := w[i]
-			if c >= 'A' && c <= 'Z' {
-				c += 'a' - 'A'
-			}
-			b[i] = c
-		}
-		return string(b)
-	}
-
-	return toLowerUnicode(w)
-}
-
-// toLowerUnicode lowercases a string that contains non-ASCII runes.
-func toLowerUnicode(w string) string {
-	out := make([]rune, 0, len(w))
-	for _, r := range w {
-		out = append(out, unicode.ToLower(r))
-	}
-	return string(out)
+	return strings.ToLower(w)
 }
 
 // Split returns the normalized (lowercased) words of s, as detected by the

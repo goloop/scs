@@ -211,3 +211,7 @@ when you only want to convert values that are not already canonical.
 
 **Disambiguate mixed-case tech terms.** For tokens like `IPv6` or `OAuth2`,
 supply a separator in the source or register the acronym with `WithAcronyms`.
+
+## Release v2.1.2
+
+Normalize words without an intermediate rune buffer.

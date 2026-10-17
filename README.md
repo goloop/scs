@@ -85,3 +85,7 @@ Contributions are welcome. Please run `go test ./...`, `go vet ./...` and
 ## License
 
 `scs` is released under the MIT License. See [LICENSE](LICENSE).
+
+## Release v2.1.2
+
+Normalize words without an intermediate rune buffer.

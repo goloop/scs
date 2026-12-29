@@ -63,45 +63,108 @@ func New(opts ...Option) *Caser {
 // defaultCaser backs the package-level functions. It has no initialisms.
 var defaultCaser = &Caser{}
 
-// cap1 capitalizes the first rune of an already-lowercased word, honoring the
-// Caser's initialism set. ASCII words take an allocation-free fast path.
-func (c *Caser) cap1(w string) string {
-	if w == "" {
-		return w
-	}
+// writeCapital writes the word w with its first letter capitalized and the
+// rest in lower case, whatever the case of w. A Caser with initialisms writes
+// a word of its set in upper case instead.
+func (c *Caser) writeCapital(b *strings.Builder, w string) {
 	if c.acronyms != nil {
+		w = normalize(w)
 		if up, ok := c.acronyms[w]; ok {
-			return up
+			b.WriteString(up)
+			return
 		}
 	}
 
-	r0 := w[0]
-	if r0 < utf8.RuneSelf {
-		if r0 >= 'a' && r0 <= 'z' {
-			return string(r0-('a'-'A')) + w[1:]
+	writeCapital(b, w)
+}
+
+// writeWord writes the word w in lower case, or in upper case when it is one
+// of the Caser's initialisms. It is used for the trailing words of Sentence
+// case, which stay lowercase except for acronyms.
+func (c *Caser) writeWord(b *strings.Builder, w string) {
+	if c.acronyms != nil {
+		w = normalize(w)
+		if up, ok := c.acronyms[w]; ok {
+			b.WriteString(up)
+			return
 		}
-		return w
 	}
 
-	// Capitalizing the first rune of a word is title casing, so use ToTitle:
-	// for a titlecase digraph (Dž, Lj, ...) ToUpper would wrongly produce the
-	// all-caps form.
-	r, size := utf8.DecodeRuneInString(w)
-	return string(unicode.ToTitle(r)) + w[size:]
+	writeLower(b, w)
+}
+
+// writeLower writes w in lower case. The result is strings.ToLower(w), with
+// no string made on the way: an identifier is mostly ASCII, and its bytes go
+// straight to the builder.
+func writeLower(b *strings.Builder, w string) {
+	for i := 0; i < len(w); i++ {
+		c := w[i]
+		if c >= utf8.RuneSelf {
+			for _, r := range w[i:] {
+				b.WriteRune(unicode.ToLower(r))
+			}
+			return
+		}
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		b.WriteByte(c)
+	}
+}
+
+// writeUpper writes w as the upper case of its lower case, which is what
+// SCREAMING_SNAKE_CASE is: strings.ToUpper(strings.ToLower(w)).
+func writeUpper(b *strings.Builder, w string) {
+	for i := 0; i < len(w); i++ {
+		c := w[i]
+		if c >= utf8.RuneSelf {
+			for _, r := range w[i:] {
+				b.WriteRune(unicode.ToUpper(unicode.ToLower(r)))
+			}
+			return
+		}
+		if c >= 'a' && c <= 'z' {
+			c -= 'a' - 'A'
+		}
+		b.WriteByte(c)
+	}
+}
+
+// writeCapital writes w with its first letter in title case and the rest in
+// lower case.
+func writeCapital(b *strings.Builder, w string) {
+	if w == "" {
+		return
+	}
+
+	r, size := rune(w[0]), 1
+	if r >= utf8.RuneSelf {
+		r, size = utf8.DecodeRuneInString(w)
+		r = unicode.ToLower(r) // may land in ASCII: the Kelvin sign is 'k'
+	}
+
+	switch {
+	case r >= utf8.RuneSelf:
+		b.WriteRune(unicode.ToTitle(r))
+	case r >= 'a' && r <= 'z':
+		b.WriteByte(byte(r) - ('a' - 'A'))
+	default:
+		b.WriteByte(byte(r))
+	}
+
+	writeLower(b, w[size:])
 }
 
 // ToCamel renders s as camelCase.
 func (c *Caser) ToCamel(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
-	first := true
-	for w := range Words(s) {
-		if first {
-			b.WriteString(w) // first word stays lowercase, even if an acronym
-			first = false
-			continue
-		}
-		b.WriteString(c.cap1(w))
+	sc := scanner{s: s}
+	if w, ok := sc.next(); ok {
+		writeLower(&b, w) // first word stays lowercase, even if an acronym
+	}
+	for w, ok := sc.next(); ok; w, ok = sc.next() {
+		c.writeCapital(&b, w)
 	}
 	return b.String()
 }
@@ -110,38 +173,25 @@ func (c *Caser) ToCamel(s string) string {
 func (c *Caser) ToPascal(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
-	for w := range Words(s) {
-		b.WriteString(c.cap1(w))
+	sc := scanner{s: s}
+	for w, ok := sc.next(); ok; w, ok = sc.next() {
+		c.writeCapital(&b, w)
 	}
 	return b.String()
-}
-
-// acr returns the all-caps form of an already-lowercased word when it is in the
-// initialism set, otherwise the word unchanged. It is used for the trailing
-// words of Sentence case, which stay lowercase except for acronyms.
-func (c *Caser) acr(w string) string {
-	if c.acronyms != nil {
-		if up, ok := c.acronyms[w]; ok {
-			return up
-		}
-	}
-	return w
 }
 
 // ToSentence renders s as Sentence case: the first word is capitalized, the
 // rest stay lowercase (initialisms excepted), joined by single spaces.
 func (c *Caser) ToSentence(s string) string {
 	var b strings.Builder
-	b.Grow(len(s) + 4)
-	first := true
-	for w := range Words(s) {
-		if first {
-			b.WriteString(c.cap1(w))
-			first = false
-			continue
-		}
+	b.Grow(grown(len(s)))
+	sc := scanner{s: s}
+	if w, ok := sc.next(); ok {
+		c.writeCapital(&b, w)
+	}
+	for w, ok := sc.next(); ok; w, ok = sc.next() {
 		b.WriteByte(' ')
-		b.WriteString(c.acr(w))
+		c.writeWord(&b, w)
 	}
 	return b.String()
 }
@@ -149,14 +199,14 @@ func (c *Caser) ToSentence(s string) string {
 // ToTitle renders s as Title Case (capitalized words joined by spaces).
 func (c *Caser) ToTitle(s string) string {
 	var b strings.Builder
-	b.Grow(len(s) + 4)
-	first := true
-	for w := range Words(s) {
-		if !first {
-			b.WriteByte(' ')
-		}
-		b.WriteString(c.cap1(w))
-		first = false
+	b.Grow(grown(len(s)))
+	sc := scanner{s: s}
+	if w, ok := sc.next(); ok {
+		c.writeCapital(&b, w)
+	}
+	for w, ok := sc.next(); ok; w, ok = sc.next() {
+		b.WriteByte(' ')
+		c.writeCapital(&b, w)
 	}
 	return b.String()
 }
@@ -172,7 +222,17 @@ func (c *Caser) ToDot(s string) string { return joinLower(s, '.') }
 
 // ToScreamingSnake renders s as SCREAMING_SNAKE_CASE.
 func (c *Caser) ToScreamingSnake(s string) string {
-	return strings.ToUpper(joinLower(s, '_'))
+	var b strings.Builder
+	b.Grow(grown(len(s)))
+	sc := scanner{s: s}
+	if w, ok := sc.next(); ok {
+		writeUpper(&b, w)
+	}
+	for w, ok := sc.next(); ok; w, ok = sc.next() {
+		b.WriteByte('_')
+		writeUpper(&b, w)
+	}
+	return b.String()
 }
 
 // Convert renders s in the requested style. An Unknown or out-of-range style
@@ -200,19 +260,26 @@ func (c *Caser) Convert(to Style, s string) string {
 	}
 }
 
-// joinLower joins the words of s with the delimiter. The lowercase separated
-// styles do not depend on the acronym set, so this is a free function shared
-// by every Caser.
+// joinLower joins the words of s, in lower case, with the delimiter. The
+// lowercase separated styles do not depend on the acronym set, so this is a
+// free function shared by every Caser.
 func joinLower(s string, delim byte) string {
 	var b strings.Builder
-	b.Grow(len(s))
-	first := true
-	for w := range Words(s) {
-		if !first {
-			b.WriteByte(delim)
-		}
-		b.WriteString(w)
-		first = false
+	b.Grow(grown(len(s)))
+	sc := scanner{s: s}
+	if w, ok := sc.next(); ok {
+		writeLower(&b, w)
+	}
+	for w, ok := sc.next(); ok; w, ok = sc.next() {
+		b.WriteByte(delim)
+		writeLower(&b, w)
 	}
 	return b.String()
+}
+
+// grown is the room to set aside for a style that puts a delimiter between
+// words: a word of camelCase is seldom shorter than four letters, so a
+// quarter more than the input holds the result in one allocation.
+func grown(n int) int {
+	return n + n/4 + 2
 }

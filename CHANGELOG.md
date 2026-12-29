@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.3] - 2026-12-29
+
+Write each style straight from the input, without a string per word: conversions make one allocation and run about 40% faster. The output is unchanged.
+
 ## [2.1.2] - 2026-10-18
 
 Normalize words without an intermediate rune buffer.
@@ -50,7 +54,7 @@ path is now `github.com/goloop/scs/v2` and requires Go 1.24.
 
 ### Removed
 - The lossy `StrTo*` family and the twelve error-returning pairwise converters
-  (`CamelToKebab`, `SnakeToPascal`, …) — superseded by the total `To*` functions
+  (`CamelToKebab`, `SnakeToPascal`, …) - superseded by the total `To*` functions
   and `Convert`.
 - The stateful `StringCaseStyle` object (`New`/`Eat`/`Set`/`Value`/`CopyTo*`),
   replaced by pure functions and the immutable `Caser`.

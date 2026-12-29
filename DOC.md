@@ -1,4 +1,4 @@
-# scs — reference
+# scs - reference
 
 The full reference for the `scs` package: the mental model, the tokenizer, every
 style and converter, the `Caser` and initialisms, detection, the guarantees and
@@ -28,7 +28,7 @@ The whole package rests on one idea: **there is a single universal tokenizer.**
 `Split` reduces any input to a list of normalized words, and each style is just
 a different rendering of that list. Because one tokenizer feeds every renderer:
 
-- The converters are **total** — they never return an error and never need to
+- The converters are **total** - they never return an error and never need to
   know the input's original style.
 - Adding a style means adding a renderer, not another N×N pairwise converter.
 
@@ -132,7 +132,7 @@ c.ToCamel("http_url_builder") // "httpURLBuilder" (first word stays lowercase)
 ```
 
 A `Caser` exposes the same `To…` and `Convert` methods as the package functions.
-It is **immutable and safe for concurrent use** — build it once and share it.
+It is **immutable and safe for concurrent use** - build it once and share it.
 
 Initialisms are opt-in because adjacent all-caps acronyms cannot always be split
 apart again (`"HTTPAPI"` is ambiguous), so the round-trip-safe Title casing is
@@ -176,7 +176,7 @@ scs.Detect("api")     // Unknown, false
 ```
 
 The per-style predicates (and the generic `Is(style, s)`) report whether a
-string is already canonical for that style — useful to skip a no-op conversion.
+string is already canonical for that style - useful to skip a no-op conversion.
 
 ## Guarantees and limits
 
@@ -187,7 +187,7 @@ string is already canonical for that style — useful to skip a no-op conversion
   (`snake → camel → snake` returns the original).
 - The cased joined styles (`camelCase`, `PascalCase`, `Title Case`) cannot be
   idempotent for *single-letter* or adjacent all-caps words, because such
-  renderings are inherently ambiguous with acronyms — a property of any
+  renderings are inherently ambiguous with acronyms - a property of any
   dictionary-free converter, not a defect.
 - A dictionary-free tokenizer cannot tell `IPv6` apart from the "acronym +
   lowercase word" pattern, so `ToSnake("IPv6Address")` yields `i_pv6_address`.
@@ -196,14 +196,14 @@ string is already canonical for that style — useful to skip a no-op conversion
 ## Recipes and tips
 
 **Normalise to a lossless style first.** When you need a stable key, convert to
-`snake_case`/`kebab-case`/`dot.case` — they are idempotent and preserve the word
+`snake_case`/`kebab-case`/`dot.case` - they are idempotent and preserve the word
 sequence, so the value survives repeated processing.
 
 **Share one Caser.** Build `scs.New(scs.WithAcronyms(...))` once at startup and
 reuse it everywhere; it is immutable and concurrency-safe.
 
 **Drive the style from data.** Store or receive a style name, resolve it with
-`ParseStyle`, and render with `Convert` — no switch statement over eight
+`ParseStyle`, and render with `Convert` - no switch statement over eight
 functions.
 
 **Skip no-op conversions.** Guard with the `Is…` predicate (or `Is(style, s)`)

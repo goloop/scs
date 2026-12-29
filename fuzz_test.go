@@ -69,7 +69,7 @@ func FuzzConvertInvariants(f *testing.F) {
 }
 
 // FuzzDetectRoundTrip checks that whenever Detect commits to a style, the input
-// really is that style's fixed point — Detect never lies.
+// really is that style's fixed point - Detect never lies.
 func FuzzDetectRoundTrip(f *testing.F) {
 	for _, s := range []string{"user_id", "userId", "API", "api", "Hello_World", ""} {
 		f.Add(s)

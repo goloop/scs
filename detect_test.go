@@ -44,7 +44,7 @@ func TestDetect(t *testing.T) {
 
 // referenceDetect is the obvious, un-pruned definition of Detect: probe every
 // style and commit only on a unique match. The optimized Detect must agree with
-// it on every input — this guards the separator-based candidate pruning.
+// it on every input - this guards the separator-based candidate pruning.
 func referenceDetect(s string) (Style, bool) {
 	if s == "" {
 		return Unknown, false

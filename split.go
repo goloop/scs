@@ -77,46 +77,73 @@ func classOf(r rune) class {
 //
 // Yielding stops early if yield returns false.
 func splitSeq(s string, yield func(string) bool) {
-	// start is the byte offset of the current word, or -1 when we are
-	// between words (inside a separator run). prev is the class of the
-	// previous rune; prevUpper marks whether that rune was uppercase, which
-	// the acronym rule needs as one-rune lookbehind.
+	rawSeq(s, func(w string) bool { return yield(normalize(w)) })
+}
+
+// rawSeq is splitSeq without the lowercasing: it yields each word as it
+// stands in s, a substring that costs nothing. The converters write the case
+// they need straight from it.
+func rawSeq(s string, yield func(string) bool) {
+	sc := scanner{s: s}
+	for {
+		w, ok := sc.next()
+		if !ok || !yield(w) {
+			return
+		}
+	}
+}
+
+// scanner reads the words of s one at a time. It is the loop behind every
+// converter: a converter asks for the next word and writes it, with no
+// function value in between.
+type scanner struct {
+	s   string
+	pos int
+}
+
+// next returns the next word of s as it stands there, and false when no word
+// is left.
+func (sc *scanner) next() (string, bool) {
+	s := sc.s
 	start := -1
 	var prev class
+	for i := sc.pos; i < len(s); {
+		r, size := rune(s[i]), 1
+		if r >= utf8.RuneSelf {
+			r, size = utf8.DecodeRuneInString(s[i:])
+		}
 
-	for i, r := range s {
 		cur := classOf(r)
-
 		if cur == clOther {
 			if start >= 0 {
-				if !yield(normalize(s[start:i])) {
-					return
-				}
-				start = -1
+				sc.pos = i + size
+				return s[start:i], true
 			}
-			prev = clOther
+			i += size
 			continue
 		}
 
 		if start < 0 {
-			// First rune of a new word.
 			start = i
 			prev = cur
+			i += size
 			continue
 		}
 
 		if boundaryBetween(prev, cur, s, i) {
-			if !yield(normalize(s[start:i])) {
-				return
-			}
-			start = i
+			sc.pos = i
+			return s[start:i], true
 		}
 		prev = cur
+		i += size
 	}
 
+	sc.pos = len(s)
 	if start >= 0 {
-		yield(normalize(s[start:]))
+		return s[start:], true
 	}
+
+	return "", false
 }
 
 // boundaryBetween reports whether a word boundary falls before the rune at

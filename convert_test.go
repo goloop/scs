@@ -112,7 +112,7 @@ func checkEq(t *testing.T, fn, in, got, want string) {
 }
 
 // TestConvertMatchesNamedFunctions guarantees Convert and the named helpers
-// agree for every valid style — there is exactly one rendering per style.
+// agree for every valid style - there is exactly one rendering per style.
 func TestConvertMatchesNamedFunctions(t *testing.T) {
 	pairs := []struct {
 		style Style

@@ -158,7 +158,7 @@ var (
 
 // scanSeps walks s once and reports which canonical separators ('_', '-', '.',
 // ' ') appear, whether any uppercase letter is present, and whether any rune is
-// neither a letter, a digit, nor one of those separators (hasOther) — such a
+// neither a letter, a digit, nor one of those separators (hasOther) - such a
 // rune cannot occur in any canonical value, so the input is non-canonical.
 //
 // "Uppercase" here means an uppercase letter with a distinct lowercase form,

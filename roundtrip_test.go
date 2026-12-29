@@ -27,7 +27,7 @@ var allStyles = []Style{Camel, Pascal, Snake, Kebab, ScreamingSnake, Dot, Title,
 // *every* input: they lowercase and join with a separator, so their output
 // re-parses to exactly the same words. The cased joined styles (camel, pascal,
 // title) and the all-caps style cannot offer this universally because adjacent
-// single capitals are inherently ambiguous with acronyms — see
+// single capitals are inherently ambiguous with acronyms - see
 // TestCasedStylesAmbiguityIsDocumented.
 var stableStyles = []Style{Snake, Kebab, Dot}
 
@@ -69,7 +69,7 @@ func TestAllStylesIdempotentOnWellBehaved(t *testing.T) {
 }
 
 // TestIsMatchesConverter: a non-empty converted value is, by definition,
-// canonical for its style — Is must confirm it. Checked on the styles and
+// canonical for its style - Is must confirm it. Checked on the styles and
 // inputs where canonicity is guaranteed.
 func TestIsMatchesConverter(t *testing.T) {
 	for _, s := range corpus {
@@ -135,7 +135,7 @@ func TestSnakeIsACanonicalCarrier(t *testing.T) {
 }
 
 // TestLetterWordsBijection: for identifiers made of letter-only words, the
-// separated and joined styles are fully reversible — convert away and back and
+// separated and joined styles are fully reversible - convert away and back and
 // the canonical snake form is recovered. (Digit-bearing words are excluded
 // here because the glued-digit policy deliberately drops standalone-number
 // boundaries; that trade-off is pinned in TestDigitWordsAreLossyUnderCamel.)

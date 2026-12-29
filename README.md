@@ -1,6 +1,6 @@
 [![deps.dev](https://img.shields.io/badge/deps.dev-insights-4c8dbc)](https://deps.dev/go/github.com%2Fgoloop%2Fscs%2Fv2) [![License](https://img.shields.io/badge/license-MIT-brightgreen)](https://github.com/goloop/scs/blob/master/LICENSE) [![License](https://img.shields.io/badge/godoc-YES-green)](https://godoc.org/github.com/goloop/scs/v2) [![Stay with Ukraine](https://img.shields.io/static/v1?label=Stay%20with&message=Ukraine%20♥&color=ffD700&labelColor=0057B8&style=flat)](https://u24.gov.ua/)
 
-# scs — String Case Style for Go
+# scs - String Case Style for Go
 
 `scs` converts identifiers between naming conventions: `camelCase`,
 `PascalCase`, `snake_case`, `kebab-case`, `SCREAMING_SNAKE_CASE`, `dot.case`,
@@ -9,7 +9,7 @@
 Every conversion is built on **one universal tokenizer**. `Split` breaks any
 input into normalized words; each style is then a different rendering of those
 words. Because a single tokenizer feeds every renderer, the converters are
-**total** — they never return an error and never need to know the input's
+**total** - they never return an error and never need to know the input's
 original style.
 
 ```go
@@ -21,11 +21,11 @@ scs.ToKebab("HelloWorld")   // "hello-world"
 ## Features
 
 - Eight case styles from a single word model.
-- **Total functions** — any string maps to a well-defined result, no errors.
+- **Total functions** - any string maps to a well-defined result, no errors.
 - Predictable, documented rules for acronyms, digits and Unicode.
 - Opt-in Go-style initialisms (`ID`, `URL`, `HTTP`) via a reusable,
   concurrency-safe `Caser`.
-- `Detect` with an honest contract — it commits to a style only when the answer
+- `Detect` with an honest contract - it commits to a style only when the answer
   is unambiguous.
 - Public tokenizer: `Split` (slice) and `Words` (`iter.Seq`).
 - Zero dependencies.

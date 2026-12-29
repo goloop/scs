@@ -47,7 +47,7 @@ func TestCaserWithAcronyms(t *testing.T) {
 }
 
 // TestDefaultCaserHasNoAcronyms: the package functions must not magically know
-// any initialisms — that is exactly the ambiguity v2 avoids by default.
+// any initialisms - that is exactly the ambiguity v2 avoids by default.
 func TestDefaultCaserHasNoAcronyms(t *testing.T) {
 	if got := ToPascal("user_id"); got != "UserId" {
 		t.Errorf("default ToPascal(user_id) = %q, want %q", got, "UserId")
